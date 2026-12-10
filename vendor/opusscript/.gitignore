@@ -1,0 +1,6 @@
+test
+.DS_Store
+.build/
+.cache/
+.emsdk/
+.home/

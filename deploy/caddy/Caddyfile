@@ -1,0 +1,24 @@
+{
+	# email ops@example.com
+}
+
+# LAN default. No public DNS and no ACME.
+# Caddy listens on :443 with its local CA and redirects :80 to https://.
+# Trust the local root on each client once (see deploy/README.md).
+# Leave the app on http://127.0.0.1:8080 with no app TLS.
+# Use whichever name resolves: https://solocast or https://solocast.local
+solocast, solocast.local {
+	tls internal
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+}
+
+# Public DNS only. Comment the LAN site above and uncomment this.
+# Replace example.com with a name that reaches this host.
+# Requires inbound TCP 80 and 443 from the internet for ACME.
+# example.com {
+# 	reverse_proxy 127.0.0.1:8080 {
+# 		flush_interval -1
+# 	}
+# }

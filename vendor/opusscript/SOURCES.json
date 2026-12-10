@@ -1,0 +1,16 @@
+{
+  "opusscript": {
+    "version": "0.1.1",
+    "commit": "07ae74db7385d6d1be981d929f2f2f2b7e6b8449",
+    "source": "https://github.com/abalabahaha/opusscript"
+  },
+  "opus-native": {
+    "version": "1.5.2",
+    "commit": "ddbe48383984d56acd9e1ab6a090c54ca6b735a6",
+    "source": "https://github.com/xiph/opus"
+  },
+  "buildToolchain": {
+    "emsdk": "3.1.45",
+    "emsdkCommit": "c8dcb45665fec5e743336703f1d22a191810f2a8"
+  }
+}

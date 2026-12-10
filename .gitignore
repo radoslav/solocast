@@ -1,0 +1,48 @@
+# dependencies (bun install)
+node_modules
+
+# output
+out
+dist
+*.tgz
+src/**/*.mjs
+src/**/*.mjs.map
+/src/server/static/app-release.apk
+/src/server/static/app-release.apk.tmp
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+
+# local WebRTC diagnostics (raw ICE credentials and network details)
+/rtcstats_dump
+/webrtc_internals_dump
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# caches
+.eslintcache
+.cache
+.vitest/
+*.tsbuildinfo
+
+# generated TLS certificates
+certs/
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
+
+.kilo/

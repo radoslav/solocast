@@ -1,0 +1,46 @@
+{
+  "name": "solocast",
+  "module": "src/server/main.ts",
+  "type": "module",
+  "private": true,
+  "packageManager": "bun@1.4.3",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "server": "bun src/server/main.ts",
+    "server:node": "node src/server/main.ts",
+    "client": "bun src/client/main.ts",
+    "client:node": "node src/client/main.ts",
+    "build": "bun build src/server/frontend/index.ts --outfile src/server/static/index.js --target browser --format esm && bun build src/server/frontend/flac-worker.ts --outfile src/server/static/flac-worker.js --target browser --format iife --packages external && bun build src/server/frontend/pcm-worklet.ts --outfile src/server/static/pcm-worklet.js --target browser --format iife --packages external && cp node_modules/libflacjs/dist/libflac.min.wasm.js node_modules/libflacjs/dist/libflac.min.wasm.wasm src/server/static/",
+    "build:apk": "bash scripts/build-apk.sh",
+    "build:node18": "bash scripts/build-node18.sh",
+    "server:node18": "bash scripts/run-server-node18.sh",
+    "typecheck": "bun check",
+    "test:node": "vitest run",
+    "test:bun": "bun test src",
+    "verify": "bun run typecheck && bun run test:node",
+    "verify:bun": "bun run typecheck && bun run test:bun",
+    "verify:full": "bun run verify && bun run build:node18 && node --check dist/node18/server.mjs && node --check dist/node18/client.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/sdp-transform": "3.0.0",
+    "@types/ws": "^8.18.2",
+    "ajv": "^8.20.0",
+    "vitest": "^5.0.5"
+  },
+  "peerDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "@stricli/core": "^1.3.0",
+    "hono": "^4.13.14",
+    "libflacjs": "5.6.0",
+    "opusscript": "file:vendor/opusscript",
+    "sdp-transform": "3.0.0",
+    "werift": "^0.25.2",
+    "ws": "^8.22.0"
+  }
+}

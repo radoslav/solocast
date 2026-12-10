@@ -1,0 +1,609 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SoloCast control protocol v1",
+  "description": "JSON messages defined by protocol.md for the SoloCast control protocol. Unknown object fields are allowed. TCP framing, message ordering, cross-message equality, SDP contents, and accepted-codec/profile checks are not expressible here and remain implementation rules.",
+  "$comment": "The schema validates one decoded JSON message or the PCM format object. It does not enforce the 65536-byte wire limit, TCP newline framing, UTF-8 byte limits (token maxLength counts characters), or the session state machine. HTTP POST /volume is outside this schema.",
+  "$ref": "#/$defs/Message",
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+    },
+    "LatencyProfile": {
+      "type": "string",
+      "enum": [
+        "20-320",
+        "20-280",
+        "20-240",
+        "20-200",
+        "10-160",
+        "10-140",
+        "10-120",
+        "10-100",
+        "5-70",
+        "5-60",
+        "5-50",
+        "5-40"
+      ]
+    },
+    "Codec": {
+      "type": "string",
+      "enum": ["opus", "flac"]
+    },
+    "CodecList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "FeatureList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "PcmFormat": {
+      "type": "object",
+      "properties": {
+        "sampleRate": {
+          "type": "integer",
+          "const": 48000
+        },
+        "channels": {
+          "type": "integer",
+          "const": 2
+        },
+        "bitsPerSample": {
+          "type": "integer",
+          "const": 16
+        }
+      },
+      "required": ["sampleRate", "channels", "bitsPerSample"]
+    },
+    "HelloOpus": {
+      "type": "object",
+      "properties": {
+        "frameSizes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "features": {
+          "$ref": "#/$defs/FeatureList"
+        }
+      },
+      "required": ["frameSizes", "features"]
+    },
+    "ReadyOpus": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/LatencyProfile"
+        },
+        "features": {
+          "$ref": "#/$defs/FeatureList"
+        }
+      },
+      "required": ["profile", "features"]
+    },
+    "HelloCapabilities": {
+      "type": "object",
+      "properties": {
+        "codecs": {
+          "$ref": "#/$defs/CodecList"
+        },
+        "opus": {}
+      },
+      "required": ["codecs"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "codecs": {
+                "type": "array",
+                "contains": {
+                  "const": "opus"
+                }
+              }
+            },
+            "required": ["codecs"]
+          },
+          "then": {
+            "properties": {
+              "opus": {
+                "$ref": "#/$defs/HelloOpus"
+              }
+            },
+            "required": ["opus"]
+          }
+        }
+      ]
+    },
+    "ReadyCapabilities": {
+      "type": "object",
+      "properties": {
+        "codecs": {
+          "$ref": "#/$defs/CodecList"
+        },
+        "opus": {
+          "$ref": "#/$defs/ReadyOpus"
+        }
+      },
+      "required": ["codecs"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "codecs": {
+                "type": "array",
+                "contains": {
+                  "const": "opus"
+                }
+              }
+            },
+            "required": ["codecs"]
+          },
+          "then": {
+            "properties": {
+              "opus": {
+                "$ref": "#/$defs/ReadyOpus"
+              }
+            },
+            "required": ["opus"]
+          }
+        }
+      ]
+    },
+    "OpusSelection": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/LatencyProfile"
+        }
+      },
+      "required": ["profile"]
+    },
+    "Hello": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "hello"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/HelloCapabilities"
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": ["v", "type", "capabilities"]
+    },
+    "Ready": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "ready"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/ReadyCapabilities"
+        },
+        "maxMessageBytes": {
+          "type": "integer",
+          "const": 65536
+        }
+      },
+      "required": ["v", "type", "capabilities", "maxMessageBytes"]
+    },
+    "Offer": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "offer"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "codec": {
+          "$ref": "#/$defs/Codec"
+        },
+        "format": {
+          "$ref": "#/$defs/PcmFormat"
+        },
+        "opus": {
+          "$ref": "#/$defs/OpusSelection"
+        },
+        "sdp": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["v", "type", "sessionId", "offerId", "codec", "format", "sdp"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "codec": {
+                "const": "opus"
+              }
+            },
+            "required": ["codec"]
+          },
+          "then": {
+            "properties": {
+              "opus": {
+                "$ref": "#/$defs/OpusSelection"
+              }
+            },
+            "required": ["opus"]
+          },
+          "else": {
+            "properties": {
+              "opus": false
+            }
+          }
+        }
+      ]
+    },
+    "Answer": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "answer"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "codec": {
+          "$ref": "#/$defs/Codec"
+        },
+        "opus": {
+          "$ref": "#/$defs/OpusSelection"
+        },
+        "sdp": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["v", "type", "sessionId", "offerId", "codec", "sdp"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "codec": {
+                "const": "opus"
+              }
+            },
+            "required": ["codec"]
+          },
+          "then": {
+            "properties": {
+              "opus": {
+                "$ref": "#/$defs/OpusSelection"
+              }
+            },
+            "required": ["opus"]
+          },
+          "else": {
+            "properties": {
+              "opus": false
+            }
+          }
+        }
+      ]
+    },
+    "Active": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "active"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Uuid"
+        }
+      },
+      "required": ["v", "type", "sessionId", "offerId"]
+    },
+    "Replaced": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "replaced"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "bySessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "byOfferId": {
+          "$ref": "#/$defs/Uuid"
+        }
+      },
+      "required": ["v", "type", "sessionId", "offerId"],
+      "dependentRequired": {
+        "bySessionId": ["byOfferId"],
+        "byOfferId": ["bySessionId"]
+      }
+    },
+    "Eos": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "eos"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "lastSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "lastTimestamp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "required": ["v", "type", "sessionId", "offerId"],
+      "dependentRequired": {
+        "lastSeq": ["lastTimestamp"],
+        "lastTimestamp": ["lastSeq"]
+      }
+    },
+    "Finished": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "finished"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Uuid"
+        }
+      },
+      "required": ["v", "type", "sessionId", "offerId"]
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "error"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fatal": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "profile": {
+          "$ref": "#/$defs/LatencyProfile"
+        }
+      },
+      "required": ["v", "type", "code", "fatal", "message"],
+      "dependentRequired": {
+        "sessionId": ["offerId"],
+        "offerId": ["sessionId"]
+      }
+    },
+    "VolumeCommand": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "volume"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 150
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "revision": false,
+        "ack": false
+      },
+      "required": ["v", "type", "level", "seq"]
+    },
+    "VolumeState": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "volume"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 150
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ack": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "seq": false
+      },
+      "required": ["v", "type", "level", "revision"]
+    },
+    "Volume": {
+      "oneOf": [
+        { "$ref": "#/$defs/VolumeCommand" },
+        { "$ref": "#/$defs/VolumeState" }
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "snapshot"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 150
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["type", "lines"],
+      "dependentRequired": {
+        "level": ["revision"],
+        "revision": ["level"]
+      }
+    },
+    "Line": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "line"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "text"]
+    },
+    "ClientMessage": {
+      "oneOf": [
+        { "$ref": "#/$defs/Hello" },
+        { "$ref": "#/$defs/Offer" },
+        { "$ref": "#/$defs/Eos" },
+        { "$ref": "#/$defs/VolumeCommand" }
+      ]
+    },
+    "ServerMessage": {
+      "oneOf": [
+        { "$ref": "#/$defs/Ready" },
+        { "$ref": "#/$defs/Answer" },
+        { "$ref": "#/$defs/Active" },
+        { "$ref": "#/$defs/Replaced" },
+        { "$ref": "#/$defs/Finished" },
+        { "$ref": "#/$defs/Error" },
+        { "$ref": "#/$defs/VolumeState" },
+        { "$ref": "#/$defs/Snapshot" },
+        { "$ref": "#/$defs/Line" }
+      ]
+    },
+    "Message": {
+      "oneOf": [
+        { "$ref": "#/$defs/Hello" },
+        { "$ref": "#/$defs/Ready" },
+        { "$ref": "#/$defs/Offer" },
+        { "$ref": "#/$defs/Answer" },
+        { "$ref": "#/$defs/Active" },
+        { "$ref": "#/$defs/Replaced" },
+        { "$ref": "#/$defs/Eos" },
+        { "$ref": "#/$defs/Finished" },
+        { "$ref": "#/$defs/Error" },
+        { "$ref": "#/$defs/Volume" },
+        { "$ref": "#/$defs/Snapshot" },
+        { "$ref": "#/$defs/Line" }
+      ]
+    }
+  }
+}

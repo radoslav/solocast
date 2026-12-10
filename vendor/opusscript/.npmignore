@@ -1,0 +1,11 @@
+.DS_Store
+.git*
+.build
+.cache
+.emsdk
+.home
+Makefile
+opus-native
+scripts
+src
+test
